@@ -1,0 +1,64 @@
+name: iOS Native PiP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-native-pip-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build checked native PiP source
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the source archive
+        uses: actions/checkout@v4
+
+      - name: Verify and extract the reviewed source
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_archive="$GITHUB_WORKSPACE/Kazumi_iOS_NativePiP_Source.zip"
+          expected_sha256="07c7ace4528c0e8e4d5e2246fc2f2ab335bb69667a5648b8bddcedd197d0aa7c"
+          printf '%s  %s\n' "$expected_sha256" "$source_archive" | shasum -a 256 --check
+
+          source_parent="$RUNNER_TEMP/kazumi-native-pip-source"
+          mkdir -p "$source_parent"
+          ditto -x -k "$source_archive" "$source_parent"
+          source_root="$source_parent/Kazumi_iOS_NativePiP_Source"
+          test -f "$source_root/scripts/build_ios_native_pip.sh"
+          native_output="$source_root/third_party/media-kit/media_kit_video/ios/media_kit_video/Sources/media_kit_video/plugin/common/VideoOutput.swift"
+          test -L "$native_output"
+          test -f "$native_output"
+          printf 'root=%s\n' "$source_root" >> "$GITHUB_OUTPUT"
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Install native build tools
+        run: brew install cmake ninja
+
+      - name: Analyze, test and build the extracted source
+        working-directory: ${{ steps.source.outputs.root }}
+        shell: bash
+        run: bash scripts/build_ios_native_pip.sh
+
+      - name: Save the unsigned IPA and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kazumi-iOS-NativePiP
+          path: |
+            ${{ steps.source.outputs.root }}/build/native-pip/Kazumi_iOS_NativePiP_unsigned.ipa
+            ${{ steps.source.outputs.root }}/build/native-pip/Kazumi_iOS_NativePiP_unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
