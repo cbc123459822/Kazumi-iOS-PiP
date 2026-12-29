@@ -12,7 +12,7 @@
 07c7ace4528c0e8e4d5e2246fc2f2ab335bb69667a5648b8bddcedd197d0aa7c
 ```
 
-編譯環境使用 GitHub Actions 的 macOS 執行器、Flutter 3.50.4、CMake 和 Ninja，並執行封存檔內的 `scripts/build_ios_native_pip.sh`。不需要提供 Apple 簽名憑證，也不會發佈 Release 或推送任何程式碼。
+編譯環境使用 GitHub Actions 的標準 `xcode-27` 執行器、Flutter 3.50.4、CMake 和 Ninja，並執行封存檔內的 `scripts/build_ios_native_pip.sh`。這個執行器標籤與 Kazumi 上游的 iOS 建置一致。不需要提供 Apple 簽名憑證，也不會發佈 Release 或推送任何程式碼。
 
 ## 產生與下載 IPA
 
